@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shakeel Deals — Affiliate Product Manager</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c6b7f;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --border: #dce3ec;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 20px 16px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    header p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
+    .container {
+      max-width: 980px;
+      margin: 20px auto;
+      padding: 0 14px 40px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-dark); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .toolbar input, .toolbar select { max-width: 260px; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-block;
+      background: #e6f4f1;
+      color: var(--accent-dark);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .price { font-size: 1.15rem; font-weight: 700; margin: 4px 0; }
+    .actions { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-link {
+      display: inline-block;
+      text-align: center;
+      text-decoration: none;
+      background: var(--accent);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      flex: 1;
+    }
+    .btn-del {
+      background: #fee2e2;
+      color: var(--danger);
+      width: auto;
+      padding: 9px 12px;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      width: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Shakeel Deals</h1>
+    <p>Affiliate Product Management Page — Deals saved locally in your browser</p>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <h2>Add Affiliate Product</h2>
+      <form id="dealForm" class="grid">
+        <input id="title" type="text" placeholder="Product Name" required />
+        <input id="category" type="text" placeholder="Category (e.g. Electronics)" required />
+        <input id="price" type="text" placeholder="Price (e.g. ₹1,299)" required />
+        <input id="url" type="url" placeholder="Affiliate Link (https://...)" required />
+        <button type="submit">Add Deal</button>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search product..." />
+      <select id="filterCat">
+        <option value="">All Categories</option>
+      </select>
+      <button id="exportBtn" class="btn-secondary" type="button">Export JSON</button>
+    </div>
+
+    <section id="dealsGrid" class="cards"></section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "shakeel_deal2_items_v1";
+    const defaultDeals = [
+      {
+        id: "1",
+        title: "Wireless Earbuds Deal",
+        category: "Audio",
+        price: "₹999",
+        url: "https://example.com"
+      }
+    ];
+
+    let deals = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || defaultDeals;
+
+    const form = document.getElementById("dealForm");
+    const grid = document.getElementById("dealsGrid");
+    const search = document.getElementById("search");
+    const filterCat = document.getElementById("filterCat");
+    const exportBtn = document.getElementById("exportBtn");
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(deals));
+    }
+
+    function renderCategories() {
+      const cats = [...new Set(deals.map(d => d.category).filter(Boolean))];
+      const current = filterCat.value;
+      filterCat.innerHTML = '<option value="">All Categories</option>' +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      filterCat.value = cats.includes(current) ? current : "";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function render() {
+      renderCategories();
+      const q = search.value.trim().toLowerCase();
+      const cat = filterCat.value;
+      const filtered = deals.filter(d => {
+        const matchQ = !q || d.title.toLowerCase().includes(q) || d.category.toLowerCase().includes(q);
+        const matchC = !cat || d.category === cat;
+        return matchQ && matchC;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="panel">No deals found. Add your first affiliate product above.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(d => `
+        <article class="card">
+          <div>
+            <span class="badge">${escapeHtml(d.category)}</span>
+            <h3 style="margin:0 0 4px;">${escapeHtml(d.title)}</h3>
+            <div class="price">${escapeHtml(d.price)}</div>
+          </div>
+          <div class="actions">
+            <a class="btn-link" href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer">Open Deal</a>
+            <button class="btn-del" type="button" onclick="removeDeal('${d.id}')">Delete</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    window.removeDeal = function(id) {
+      deals = deals.filter(d => d.id !== id);
+      save();
+      render();
+    };
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      deals.unshift({
+        id: String(Date.now()),
+        title: document.getElementById("title").value.trim(),
+        category: document.getElementById("category").value.trim(),
+        price: document.getElementById("price").value.trim(),
+        url: document.getElementById("url").value.trim()
+      });
+      save();
+      form.reset();
+      render();
+    });
+
+    search.addEventListener("input", render);
+    filterCat.addEventListener("change", render);
+
+    exportBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(deals, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "shakeel-deals.json";
+      a.click();
+    });
+
+    render();
+  </script>
+</body>
+</html>
